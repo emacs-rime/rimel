@@ -256,6 +256,65 @@ half-width (3.14) and handle digit separators (1,000)."
     (let ((result (rimel--format-candidates ctx " " t)))
       (should (string-match-p "\\[ni\\]" result)))))       ; preedit shown
 
+(ert-deftest rimel-test-format-candidates-preedit-custom-format ()
+  "Format preedit separately without changing the original context."
+  (let* ((rimel-candidate-preedit-format " %s\n")
+         (rimel-candidate-preedit-cursor "|")
+         (ctx '((composition . ((preedit . "ni") (cursor-pos . 1)))
+                (menu . ((candidates . ("你")) (last-page-p . t)))))
+         (original (copy-tree ctx)))
+    (should (equal (substring-no-properties
+                    (rimel--format-candidates ctx " " t))
+                   " n|i\n 1.你 (1)"))
+    (should (equal ctx original))
+    (should (equal (substring-no-properties
+                    (rimel--format-candidates ctx " " nil))
+                   "1.你 (1)"))))
+
+(ert-deftest rimel-test-format-candidates-preedit-utf8-cursor ()
+  "Convert UTF-8 byte offsets to character positions."
+  (let ((rimel-inline-preedit nil)
+        (rimel-candidate-preedit-format "<%s>")
+        (rimel-candidate-preedit-cursor "│"))
+    (dolist (case '((0 . "<│你hao>") (3 . "<你│hao>")
+                    (6 . "<你hao│>") (-1 . "<│你hao>")
+                    (99 . "<你hao│>")))
+      (should
+       (equal (rimel--format-candidates
+               `((composition . ((preedit . "你hao")
+                                 (cursor-pos . ,(car case))))))
+              (cdr case))))))
+
+(ert-deftest rimel-test-format-candidates-preedit-cursor-disabled ()
+  "Allow hiding the cursor independently of the preedit format."
+  (let ((rimel-inline-preedit nil)
+        (rimel-candidate-preedit-format "[%s]")
+        (rimel-candidate-preedit-cursor nil))
+    (should (equal (rimel--format-candidates
+                    '((composition . ((preedit . "ni") (cursor-pos . 1)))))
+                   "[ni]"))))
+
+(ert-deftest rimel-test-format-candidates-preedit-missing-cursor ()
+  "Do not add a marker when the context has no cursor position."
+  (let ((rimel-inline-preedit nil)
+        (rimel-candidate-preedit-format "<%s>")
+        (rimel-candidate-preedit-cursor "|"))
+    (should (equal (rimel--format-candidates
+                    '((composition . ((preedit . "ni")))))
+                   "<ni>"))))
+
+(ert-deftest rimel-test-format-candidates-preedit-no-candidates ()
+  "Preserve inline preedit suppression when there are no candidates."
+  (let ((rimel-inline-preedit t)
+        (rimel-candidate-preedit-format "[%s]")
+        (rimel-candidate-preedit-cursor "|"))
+    (should-not (rimel--format-candidates
+                 '((composition . ((preedit . "ni") (cursor-pos . 1))))
+                 " " t))
+    (let ((rimel-inline-preedit nil))
+      (should-not (rimel--format-candidates
+                   '((composition . ((preedit . "") (cursor-pos . 0)))))))))
+
 (ert-deftest rimel-test-format-candidates-nil ()
   "Test formatting returns nil when no candidates."
   (should-not (rimel--format-candidates nil))              ; nil context

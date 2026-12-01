@@ -150,6 +150,21 @@ Examples:
   :type 'string
   :group 'rimel)
 
+(defcustom rimel-candidate-preedit-format "[%s]"
+  "Format string for preedit text in the candidate display.
+The string must contain one `%s' specifier for the preedit text,
+including the cursor marker when `rimel-candidate-preedit-cursor' is non-nil.
+Use a newline in the format to place preedit on a separate line."
+  :type 'string
+  :group 'rimel)
+
+(defcustom rimel-candidate-preedit-cursor "|"
+  "Cursor marker inserted into preedit text in the candidate display.
+Set to nil to hide the marker.  This does not affect the inline overlay."
+  :type '(choice (string :tag "Custom cursor marker")
+                 (const :tag "Disable preedit cursor" nil))
+  :group 'rimel)
+
 (defcustom rimel-posframe-style 'vertical
   "Candidate layout style in posframe.
 `vertical'   - one candidate per line
@@ -335,15 +350,30 @@ _NAME is the input method name (unused)."
 (defun rimel--format-candidates (context &optional separator show-preedit)
   "Format CONTEXT into a candidate display string.
 SEPARATOR is placed between candidates (default single space).
-When SHOW-PREEDIT is non-nil, include the preedit string."
+When SHOW-PREEDIT is non-nil, include the preedit string.
+Preedit uses `rimel-candidate-preedit-format' and
+`rimel-candidate-preedit-cursor'."
   (let* ((composition (alist-get 'composition context))
          (preedit (alist-get 'preedit composition))
+         (cursor (alist-get 'cursor-pos composition))
          (menu (alist-get 'menu context))
          (candidates (alist-get 'candidates menu))
          (highlighted (or (alist-get 'highlighted-candidate-index menu) 0))
          (page-no (or (alist-get 'page-no menu) 0))
          (last-page-p (alist-get 'last-page-p menu))
          (sep (or separator " ")))
+    (when (and (stringp preedit) (not (string-empty-p preedit)))
+      (when (and rimel-candidate-preedit-cursor (integerp cursor))
+        ;; Rime reports the cursor as a UTF-8 byte offset, not a character index.
+        (let* ((bytes (encode-coding-string preedit 'utf-8))
+               (pos (length
+                     (decode-coding-string
+                      (substring bytes 0 (max 0 (min cursor (length bytes))))
+                      'utf-8))))
+          (setq preedit (concat (substring preedit 0 pos)
+                                rimel-candidate-preedit-cursor
+                                (substring preedit pos)))))
+      (setq preedit (format rimel-candidate-preedit-format preedit)))
     (if (and candidates (not (null candidates)))
       (let ((parts '())
             (idx 0)
@@ -352,9 +382,9 @@ When SHOW-PREEDIT is non-nil, include the preedit string."
             (page-indicator (format rimel-page-indicator-format
                                     (1+ (or page-no 0))
                                     (if last-page-p "" "+"))))
-        ;; Preedit (only for prompt, posframe has overlay)
-        (when (and show-preedit preedit)
-          (push (format "[%s]" preedit) parts))
+         ;; Preedit (only for prompt, posframe has overlay)
+         (when (and show-preedit preedit)
+           (push preedit parts))
         ;; Candidates
         (dolist (cand candidates-list)
           (let* ((label-str (propertize (format rimel-candidate-label-format (1+ idx))
@@ -377,7 +407,7 @@ When SHOW-PREEDIT is non-nil, include the preedit string."
         (when (and (not rimel-inline-preedit)
                  preedit
                  (not (string-empty-p preedit)))
-        (format "[%s]" preedit)))))
+        preedit))))
 
 (defun rimel--show-candidates (context)
   "Display candidates from CONTEXT using the configured method.
