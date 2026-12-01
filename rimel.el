@@ -571,7 +571,7 @@ Return list of characters to insert, or nil."
           (setq prompt (rimel--update-display))
           ;; Event loop
           (while (and continue (not (string-empty-p (liberime-get-input))))
-            (let* ((event (read-event prompt))
+            (let* ((event (read-key prompt))
                    (translated (rimel--keyboard-translate event)))
               (cond
                ;; Key mapping via rimel-keymap
