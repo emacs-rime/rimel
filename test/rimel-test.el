@@ -712,13 +712,13 @@ handle digit separators (1,000)."
         rimel-test--rime-preedit "ni"
         rimel-test--rime-candidates '("你" "妮" "尼"))
   (with-temp-buffer
-    (cl-letf (((symbol-function 'read-event)
+    (cl-letf (((symbol-function 'read-key)
                (lambda (&optional _prompt) ?2)))           ; select 2nd candidate
       (let ((result (rimel--composition-loop)))
         (should (equal '(?妮) result))))))                  ; 2nd candidate selected
 
-(ert-deftest rimel-test-composition-loop-read-event-prompt ()
-  "Test that prompt candidates are passed to `read-event'."
+(ert-deftest rimel-test-composition-loop-read-key-prompt ()
+  "Test that prompt candidates are passed to `read-key'."
   (rimel-test--reset-rime)
   (setq rimel-test--rime-input "ni"
         rimel-test--rime-preedit "ni"
@@ -726,7 +726,7 @@ handle digit separators (1,000)."
   (let ((rimel-show-candidate 'prompt)
         captured-prompt)
     (with-temp-buffer
-      (cl-letf (((symbol-function 'read-event)
+      (cl-letf (((symbol-function 'read-key)
                  (lambda (&optional prompt)
                    (setq captured-prompt (substring-no-properties prompt))
                    ?2)))
@@ -743,7 +743,7 @@ handle digit separators (1,000)."
         rimel-test--rime-preedit "ni"
         rimel-test--rime-candidates '("你"))
   (with-temp-buffer
-    (cl-letf (((symbol-function 'read-event)
+    (cl-letf (((symbol-function 'read-key)
                (lambda (&optional _prompt) 'f1)))           ; unhandled non-char key
       (let ((unread-command-events nil))
         (rimel--composition-loop)
@@ -857,7 +857,7 @@ handle digit separators (1,000)."
             (when (string= rimel-test--rime-input "nihao")
               (setq rimel-test--rime-preedit "nihao"
                     rimel-test--rime-candidates '("你好" "你号")))))
-    (cl-letf (((symbol-function 'read-event)
+    (cl-letf (((symbol-function 'read-key)
                (lambda (&optional _prompt) ?1)))
       (rimel-convert-string-at-point)
       (should (equal "你好" (buffer-string)))
@@ -876,7 +876,7 @@ handle digit separators (1,000)."
             (when (string= rimel-test--rime-input "nihao")
               (setq rimel-test--rime-preedit "nihao"
                     rimel-test--rime-candidates '("你好")))))
-    (cl-letf (((symbol-function 'read-event)
+    (cl-letf (((symbol-function 'read-key)
                (lambda (&optional _prompt) ?1)))
       (rimel-convert-string-at-point)
       (should (equal "你好" (buffer-string))))))
@@ -894,7 +894,7 @@ handle digit separators (1,000)."
             (when (string= rimel-test--rime-input "nihao")
               (setq rimel-test--rime-preedit "nihao"
                     rimel-test--rime-candidates '("你好")))))
-    (cl-letf (((symbol-function 'read-event)
+    (cl-letf (((symbol-function 'read-key)
                (lambda (&optional _prompt) ?1)))
       (rimel-convert-string-at-point)
       (should (equal "abc 你好" (buffer-string))))))
@@ -913,7 +913,7 @@ handle digit separators (1,000)."
             (when (string= rimel-test--rime-input "nihao")
               (setq rimel-test--rime-preedit "nihao"
                     rimel-test--rime-candidates '("你好")))))
-    (cl-letf (((symbol-function 'read-event)
+    (cl-letf (((symbol-function 'read-key)
                (lambda (&optional _prompt) ?1)))
       (rimel-convert-string-at-point)
       (should (equal "abc 你好" (buffer-string))))))
@@ -931,7 +931,7 @@ handle digit separators (1,000)."
             (when (string= rimel-test--rime-input "nihao")
               (setq rimel-test--rime-preedit "nihao"
                     rimel-test--rime-candidates '("你好")))))
-    (cl-letf (((symbol-function 'read-event)
+    (cl-letf (((symbol-function 'read-key)
                (lambda (&optional _prompt) ?1)))
       (rimel-convert-string-at-point)
       (should (equal "你好 你好" (buffer-string)))
@@ -951,7 +951,7 @@ handle digit separators (1,000)."
             (when (string= rimel-test--rime-input "nihao")
               (setq rimel-test--rime-preedit "nihao"
                     rimel-test--rime-candidates '("你好")))))
-    (cl-letf (((symbol-function 'read-event)
+    (cl-letf (((symbol-function 'read-key)
                (lambda (&optional _prompt) ?1)))
       (rimel-convert-string-at-point)
       (should (equal "abc 你好 hello" (buffer-string))))))
@@ -969,7 +969,7 @@ handle digit separators (1,000)."
             (when (string= rimel-test--rime-input "nihao")
               (setq rimel-test--rime-preedit "nihao"
                     rimel-test--rime-candidates '("你好")))))
-    (cl-letf (((symbol-function 'read-event)
+    (cl-letf (((symbol-function 'read-key)
                (lambda (&optional _prompt) ?1)))
       (rimel-convert-string-at-point)
       (should (equal "你好， 你好" (buffer-string)))))
@@ -985,7 +985,7 @@ handle digit separators (1,000)."
             (when (string= rimel-test--rime-input "nihao")
               (setq rimel-test--rime-preedit "nihao"
                     rimel-test--rime-candidates '("你好")))))
-    (cl-letf (((symbol-function 'read-event)
+    (cl-letf (((symbol-function 'read-key)
                (lambda (&optional _prompt) ?1)))
       (rimel-convert-string-at-point)
       (should (equal "你好，" (buffer-string))))))
@@ -1003,7 +1003,7 @@ handle digit separators (1,000)."
             (when (string= rimel-test--rime-input "nihao")
               (setq rimel-test--rime-preedit "nihao"
                     rimel-test--rime-candidates '("你好")))))
-    (cl-letf (((symbol-function 'read-event)
+    (cl-letf (((symbol-function 'read-key)
                (lambda (&optional _prompt) ?1)))
       (rimel-convert-string-at-point)
       (should (equal "你好，你好。" (buffer-string))))))
@@ -1021,7 +1021,7 @@ handle digit separators (1,000)."
             (when (string= rimel-test--rime-input "nihao")
               (setq rimel-test--rime-preedit "nihao"
                     rimel-test--rime-candidates '("你好")))))
-    (cl-letf (((symbol-function 'read-event)
+    (cl-letf (((symbol-function 'read-key)
                (lambda (&optional _prompt) ?1)))
       (rimel-convert-string-at-point)
       (should (equal "“你好”" (buffer-string))))))
@@ -1060,7 +1060,7 @@ handle digit separators (1,000)."
               (when (string= rimel-test--rime-input "nihao")
                 (setq rimel-test--rime-preedit "nihao"
                       rimel-test--rime-candidates '("你好")))))
-      (cl-letf (((symbol-function 'read-event)
+      (cl-letf (((symbol-function 'read-key)
                  (lambda (&optional _prompt) ?1)))
         (rimel-convert-string-at-point)
         (should (equal "你好" (buffer-string)))
@@ -1078,7 +1078,7 @@ handle digit separators (1,000)."
               (setq rimel-test--rime-preedit "nihao"
                     rimel-test--rime-candidates '("你好")))))
     (let ((unread-command-events nil))
-      (cl-letf (((symbol-function 'read-event)
+      (cl-letf (((symbol-function 'read-key)
                  (lambda (&optional _prompt) 'mouse-1)))  ; unhandled event cancels
         (rimel-convert-string-at-point)
         (should (equal "" (buffer-string)))
