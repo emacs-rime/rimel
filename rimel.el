@@ -27,7 +27,7 @@
 
 ;; Rimel is a lightweight Chinese input method for Emacs based on liberime.
 ;; It directly uses Emacs' built-in `input-method-function' interface with
-;; a read-event loop (similar to quail), providing a native Emacs experience.
+;; a read-key loop (similar to quail), providing a native Emacs experience.
 ;;
 ;; Features:
 ;; - Candidate display in input prompt
@@ -381,7 +381,7 @@ When SHOW-PREEDIT is non-nil, include the preedit string."
 
 (defun rimel--show-candidates (context)
   "Display candidates from CONTEXT using the configured method.
-Return a prompt string for `read-event', or nil when candidates
+Return a prompt string for `read-key', or nil when candidates
 are displayed externally (e.g., via posframe)."
   (pcase rimel-show-candidate
     ('posframe (rimel--posframe-show context))
@@ -414,7 +414,7 @@ are displayed externally (e.g., via posframe)."
 (defun rimel--posframe-show (context)
   "Display candidates from CONTEXT in a posframe near cursor.
 Return nil on success (candidates shown in child frame), or a
-prompt string for `read-event' when posframe is unavailable (TUI)."
+prompt string for `read-key' when posframe is unavailable (TUI)."
   (if (not (require 'posframe nil t))
       (rimel--prompt-show context)
     (let* ((sep (if (eq rimel-posframe-style 'vertical) "\n" " "))
