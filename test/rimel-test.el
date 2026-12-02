@@ -1167,6 +1167,40 @@ handle digit separators (1,000)."
     (rimel-convert-string-at-point)
     (should (equal "nihao，" (buffer-string)))))
 
+;; -----------------------------------------------------------------------
+;; Test: composition loop must not re-enter the input method
+;; -----------------------------------------------------------------------
+
+(ert-deftest rimel-test-composition-loop-no-im-reentry ()
+  "Composition loop must not re-enter the input method.
+
+`read-key' reads through `read-key-sequence', which feeds the first
+event of every key sequence back into `input-method-function'.  While
+rimel is already composing that would re-enter `rimel-input-method'
+and spawn a nested composition loop per key.  The loop must read with
+the input method disabled (mirroring `quail-start-translation')."
+  (rimel-test--reset-rime)
+  (setq rimel-test--rime-input "ni"
+        rimel-test--rime-preedit "ni"
+        rimel-test--rime-candidates '("你" "妮" "尼"))
+  (let (im-calls)
+    (with-temp-buffer
+      ;; Spy input method: record any re-entry attempt.
+      (setq-local input-method-function
+                  (lambda (key)
+                    (push key im-calls)
+                    (list key)))
+      ;; Inject a real event (digit 2 selects the 2nd candidate) without
+      ;; mocking `read-key': the event goes through the genuine
+      ;; read-key/read-key-sequence pipeline, so if the loop let the
+      ;; input method run it would be called here and the event consumed
+      ;; by the spy instead of reaching the loop.
+      (let ((unread-command-events (list ?2)))
+        (let ((result (rimel--composition-loop)))
+          (should (equal '(?妮) result))
+          (should (null im-calls)))))))
+
 (provide 'rimel-test)
 
 ;;; rimel-test.el ends here
+
