@@ -595,11 +595,39 @@ Return list of characters to insert, or nil."
   (let ((result nil)
         (continue t)
         (prompt nil)
-        (echo-keystrokes 0))
+        (echo-keystrokes 0)
+        ;; Disable the input method while reading keys inside the loop.
+        ;;
+        ;; Unlike `read-event', `read-key' goes through
+        ;; `read-key-sequence', which calls `read-char' with PREV-EVENT
+        ;; nil for the first event of every key sequence.  That C-level
+        ;; guard (keyboard.c, "reread_for_input_method") is what passes
+        ;; each first key back into `input-method-function', i.e. back
+        ;; into `rimel-input-method'.  Without this binding every key
+        ;; typed while composing re-enters the input method, spawning a
+        ;; nested composition loop per key (verified on TTY: the nested
+        ;; loops swallow all keys and drop the whole input).
+        ;;
+        ;; Bindings do NOT save us here: `read-key' locally binds
+        ;; `overriding-local-map' to the non-empty `read-key-empty-map',
+        ;; which today makes the `overriding-local-map' guard in
+        ;; `rimel-input-method' pass the re-entered key through.  That is
+        ;; an accident, not a contract; do not rely on it.
+        ;;
+        ;; This mirrors quail, which binds the same variable while
+        ;; reading inside `quail-start-translation' (quail.el).
+        (input-method-function nil))
     (unwind-protect
         (progn
           (setq prompt (rimel--update-display))
-          ;; Event loop
+          ;; Event loop.  `read-key' (not `read-event') so terminal
+          ;; escape sequences are decoded: on TTY the arrow keys arrive
+          ;; as raw byte sequences (e.g. ESC [ A), which `read-event'
+          ;; returns as a bare ESC character, splitting the key across
+          ;; events.  `read-key' runs the same decoding pipeline as
+          ;; normal command reading (`input-decode-map',
+          ;; `local-function-key-map'), so the loop sees the same `up',
+          ;; `<end>', `f1' ... symbols as keymap matching does.
           (while (and continue (not (string-empty-p (liberime-get-input))))
             (let* ((event (read-key prompt))
                    (translated (rimel--keyboard-translate event)))
