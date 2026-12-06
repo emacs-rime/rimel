@@ -5,7 +5,6 @@ Rimel 是一个轻量级的 Emacs 中文输入法，直接基于 [liberime](http
 
 ## 特性
 
-- 📦 **单文件**：仅 `rimel.el` 一个文件，约 700 行
 - 🔌 **依赖少**：仅依赖 liberime（无需额外 C 模块）
 - 🏗️ **原生集成**：使用 Emacs 内置 `input-method-function` + `register-input-method`
 - 📋 **候选展示**：prompt 或 posframe 浮动窗口
